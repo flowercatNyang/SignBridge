@@ -1,66 +1,188 @@
 # SignBridge
 
-MediaPipe 관절 특징과 경량 1D-CNN·GRU를 이용한 한국수어 단어 인식 프로젝트입니다. 현재 앱은 팀 영상 325개를 사용해 학습한 13단어 모델을 실행합니다. 위(내장)와 위(방향)를 별도로 인식합니다.
+**English** · [한국어](README.ko.md)
 
-최신 SexyInwon의 홈·로고·백그라운드/PiP 카메라를 `apps/mobile`에 통합했습니다. 백그라운드에서는 단어만 모으며, 앱으로 가져와 해석·확인한 요청만 실행합니다. 통합 내역과 검증 범위는 [브랜치 통합 기록](docs/BRANCH_INTEGRATION.md)을 참고하세요.
+SignBridge lets a Korean Sign Language (KSL) user enter a request with a phone camera, review the assistant's interpretation and confirm a phone action. **SignBridge recognizes 13 isolated signs.** A sequence of recognized words can form a request. Recognition of unrestricted, continuous KSL sentences is outside the scope of this model.
 
-## 저장소 구조
+The Android app tracks the hands and upper body with MediaPipe and runs a bundled ONNX classifier on 30 frames of landmark positions, velocity, acceleration and hand-detection flags. The phone sends the words to a Python server. Supported combinations follow a guided conversation, and other requests can use an NVIDIA-hosted language model. The phone handles approved actions such as alarms, SMS drafts, media volume, calls, directions and nearby hospital searches.
 
-```text
-SignBridge/
-├── apps/
-│   └── mobile/          # Flutter 앱, Android/Web 추론, 앱 테스트
-├── scripts/
-│   └── data/            # 전문가 NPY 변환 및 영상 처리 CLI
-├── modules/             # 공용 모델·특징·데이터·경로 정의
-├── assets/mediapipe/     # 손/상체 추출용 .task 모델
-├── data/                # 원본/전처리 데이터 (Git 제외)
-├── models/              # 학습된 .pth 가중치
-├── reports/             # 학습 기록, 데이터 분할, 평가 결과 JSON
-├── notebooks/           # 전처리·학습·평가 실행용 노트북
-├── docs/                # 앱 인수인계, 실험 결과, 이전 파이프라인 설명
-├── tests/               # 모델·특징·샘플러 테스트
-├── requirements.txt
-└── README.md
-```
+## Results
 
-공용 Python 코드는 기존 `modules` 패키지를 유지합니다. 파일 이동은 모델 구조나 입력/출력 라벨을 바꾸지 않습니다. 경로 기준은 `modules/paths.py`로 통일했으며, 기본 데이터·모델·자산 위치는 실행한 터미널 위치와 관계없이 저장소 루트를 기준으로 찾습니다.
+The model's first prediction was correct for **45 of 65 clips (69.23%)** from one team member held out of training and validation. The test set contained five recordings per sign. Three other team members contributed training clips, and a fourth provided validation clips.
 
-## 학습 환경 설치
+| Evaluation | Top-1 accuracy | Top-3 accuracy | Top-5 accuracy | Macro F1 |
+| --- | ---: | ---: | ---: | ---: |
+| 13 signs, one held-out signer | **69.23%** | 89.23% | 93.85% | 0.666 |
 
-저장소 루트에서 실행합니다.
+Top-k accuracy measures how often the correct sign appears among the model's first k predictions. Macro F1 gives each sign equal weight. These scores cover isolated recordings from a single test signer. Live camera performance and task completion require separate evaluation.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
+[Evaluation report](reports/evaluation.json) · [Dataset split](reports/split_summary.json) · [Training history](reports/training_history.json)
 
-## Flutter 앱 실행
+## Pipeline
 
-LLM 번역·추가 질문·Android 알람/문자 작성 기능을 추가했습니다. 키 입력 위치와 실행 방법은 [LLM 비서 안내](docs/ASSISTANT.md)를 참고하세요. NVIDIA API 키는 `backend/.env`에 입력하며 앱에 넣지 않습니다.
+![SignBridge pipeline from camera input through landmark extraction, sign recognition, request confirmation and Android actions](results/pipeline-en.png)
 
-앱 작업 디렉터리는 `apps/mobile/`입니다. 기존 앱은 Flutter 2.8 / Dart 2.15 기준이며 iOS 네이티브 동작은 구현되어 있지 않습니다.
+1. **Recognize a sign.** The phone tracks both hands and the upper body. The classifier scores 13 signs from a 30-frame sequence. The app accepts a prediction at 85% confidence or higher and waits for both hands to be absent for 0.8 seconds before accepting the next sign.
+2. **Build a request.** For example, the user signs **엄마 → 나 → 아프다** (Mom → I → hurt), then **그렇다** (yes) to submit the words and conversation history.
+3. **Confirm the action.** The server can ask whether the user wants to tell their mother they feel unwell. The user can add details, approve a proposed message or decline it. After approval, Android opens the SMS draft for review.
 
-```bash
+## Model settings
+
+| Component | Setting |
+| --- | --- |
+| Input | 30 frames × 452 features per frame |
+| Frame features | 150 landmark features, 150 first differences, 150 second differences and two hand-detection flags |
+| Temporal convolutions | Three depthwise-separable 1D blocks, 452 → 64 → 128 → 64 channels, kernel size 3, group normalization and ReLU |
+| Recurrent encoder | Two GRU layers, 64 hidden units per layer, dropout 0.5 between layers |
+| Classification | Learned attention over 30 frames, dropout 0.5 and a linear layer with 13 outputs |
+| Training | AdamW, batch size 32, random seed 42 |
+
+| Stage | Training objective | Epochs | Learning rate |
+| --- | --- | ---: | ---: |
+| 0 · Masked reconstruction | Mask frames with probability 0.30 and minimize mean squared error on the 450 motion and landmark features of masked frames | 20 | 0.001 |
+| 1 · Expert pretraining | Train the encoder and classifier on expert samples with cross-entropy loss | 40 | 0.001 |
+| 2 · Classifier adaptation | Freeze the encoder and train the classifier on balanced expert and team batches | 15 | 0.0005 |
+| 3 · Fine-tuning | Update the full model with an auxiliary signer classifier and gradient reversal for known signer IDs (loss weight 0.1) | 30 | 0.0001 |
+
+Stages 2 and 3 use 16 expert and 16 team samples per batch. The training notebook selects checkpoints by averaging expert and team validation accuracy, using lower mean validation loss to break ties.
+
+[Model implementation](modules/models.py) · [Training notebook](notebooks/Model_Training.ipynb) · [ONNX validation report](apps/mobile/assets/models/sign_language.json)
+
+## Run SignBridge with your own server
+
+Each user runs the assistant backend on their own PC and builds the Android app with that PC's address. The steps below use Windows PowerShell and a physical phone on Wi-Fi. The PC may use Ethernet. Both devices must be able to reach each other on the same local network.
+
+### 1. Match the development environment
+
+Install Python 3.10 or newer for the server. For the APK, select Flutter 2.8.0 (which includes Dart 2.15), JDK 11 and Android SDK Platform 33. Add the selected Flutter SDK's bin directory to PATH. In Android Studio's SDK Manager, install Platform 33 and Platform-Tools. The phone must run Android 7.0 (API 24) or newer.
+
+~~~powershell
+python --version
+flutter --version
+flutter doctor -v
+~~~
+
+Check which Flutter SDK and Java installation these commands report. The server uses Python's standard library. Only model training and evaluation need the packages in [requirements.txt](requirements.txt).
+
+### 2. Start the LLM server on your PC
+
+In the repository root, create your local configuration and generate a private connection token:
+
+~~~powershell
+if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+notepad backend/.env
+~~~
+
+Update these entries in the file, replacing both placeholders with your own values. Keep the model name and API endpoint from the example unless your deployment uses a different model.
+
+~~~dotenv
+LLM_MODE=nvidia
+NVIDIA_API_KEY=<your NVIDIA API key>
+HOST=0.0.0.0
+PORT=8000
+ASSISTANT_ACCESS_TOKEN=<the token you just generated>
+~~~
+
+The NVIDIA key stays on your PC. The connection token is the separate value that your phone sends to your backend. Keep these credentials out of Git. To test the connection before getting an NVIDIA key, set LLM_MODE=mock.
+
+~~~powershell
+ipconfig
+python -m backend.server
+~~~
+
+Keep the server running. On the PC, open **http://127.0.0.1:8000/health**. Then use the IPv4 address of your active Ethernet or Wi-Fi adapter to open the same endpoint on the phone, for example **http://192.168.0.10:8000/health**. Continue when the phone receives a response with status `ok`. If only the PC succeeds, check that both devices share the LAN and that Windows Firewall allows the server on the private network. Restart the server after changing its environment file.
+
+### 3. Point the app at your server before building
+
+Replace the two constants in [assistant_connection.dart](apps/mobile/lib/src/assistant_connection.dart). Substitute the address you tested on the phone and the exact connection token from your server. Omit the /health path.
+
+~~~dart
+const assistantBaseUrl = 'http://192.168.0.10:8000';
+const assistantAccessToken = '<same ASSISTANT_ACCESS_TOKEN as backend/.env>';
+~~~
+
+For an HTTP connection, replace the previous host in [network_security_config.xml](apps/mobile/android/app/src/main/res/xml/network_security_config.xml). Enter only your PC's IP inside the existing domain-config block:
+
+~~~xml
+<domain>192.168.0.10</domain>
+~~~
+
+For an Android emulator, use 10.0.2.2 as the host in both files. For a USB phone, enable USB debugging, authorize the PC, run `adb reverse tcp:8000 tcp:8000` and use 127.0.0.1 in both files. Rebuild the APK whenever you change the address or token.
+
+### 4. Build, install and verify
+
+In a second PowerShell window, start at the repository root. Replace the JDK path with the installation on your PC:
+
+~~~powershell
 cd apps/mobile
+$env:JAVA_HOME = 'C:\Java\jdk-11'
 flutter pub get
-flutter analyze
-flutter test
-flutter run -d chrome
-```
+flutter build apk --debug
+~~~
 
-Android 빌드와 기능 설명은 [앱 README](apps/mobile/README.md)를 참고하세요. 모델·라벨·전처리 연결 및 검증 절차는 [통합 안내](docs/INTEGRATION.md)에 정리했습니다. 수리 접수 기능은 아직 구현하지 않았습니다.
+The APK is at **apps/mobile/build/app/outputs/flutter-apk/app-debug.apk**. Transfer it to the phone and open it to install. With USB debugging enabled, you can instead install it from the same terminal:
 
-## 데이터 → 학습 → 평가
+~~~powershell
+adb devices
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+~~~
 
-프로젝트 Python 커널로 [전처리](notebooks/Data_Preprocessing.ipynb) → [학습](notebooks/GRU_Model_Training.ipynb) → [평가](notebooks/Model_Evaluation.ipynb) 순서대로 각 노트북의 모든 셀을 실행합니다. 첫 노트북은 전문가 NPY와 다운로드 폴더의 팀 영상 325개를 확인합니다. 클래스당 전문가 50개와 팀 영상 25개로 30프레임 × 452차원 데이터를 준비합니다. 학습 노트북 첫 셀에서 테스트·검증 수어자와 출력 경로를 지정합니다. 평가는 최종 체크포인트와 같은 manifest를 사용합니다.
+The project uses Gradle 6.7. If a fresh checkout is missing gradlew.bat or gradle-wrapper.jar, restore the wrapper files from a compatible Flutter 2.8 Android project and retain this repository's gradle-wrapper.properties. If Flutter picks the wrong Java version, run [the Windows build helper](apps/mobile/tools/build-android.ps1) with `./tools/build-android.ps1 -JdkHome $env:JAVA_HOME` from the app directory.
 
-전문가 NPY 변환과 도메인별 영상 처리만 실행할 때는 `scripts/data/`의 독립 CLI를 사용할 수 있습니다.
+Open the assistant and submit the alarm example to test an interpretation. A successful health check confirms connectivity. An interpretation in NVIDIA mode also exercises the API key and model. If the app reports an authentication error, compare its connection token with the running server's value.
 
-## 검증
+Open the camera and grant camera permission. Enter signs, then sign **그렇다** to submit the collected words. Review the question or proposed action, release your hands and sign **그렇다** again to approve. **틀리다** declines a proposal. For example, **엄마** proposes calling your mother and can lead to composing a message. Set the company destination before requesting directions. Grant contact or location access when the selected action needs it. SMS opens a draft for review.
 
-```bash
-python -m unittest discover -s tests -v
-```
+For a desktop browser preview, configure the base URL as `http://127.0.0.1:8000` and run `flutter run -d chrome --web-port 5300` from `apps/mobile`. Use Android for device actions.
+
+## Dataset and training
+
+The [deployment configuration](apps/mobile/assets/models/sign_model.json), ONNX weights, label order, dictionary and MediaPipe assets are versioned. Building the app on another PC requires no training data or model conversion.
+
+To reproduce training, create a Python environment, run `python -m pip install -r requirements.txt` and select that environment as the notebook kernel. Copy the private expert arrays and their matching dictionaries to `data/expert_data/` and the 325 team videos directly into `data/selfmade_data/` inside your checkout. Use the filename pattern `signer_angle_word.mp4` or `.MOV`. For another location, set `video_dir` in the first preprocessing cell. Relative overrides start at the repository root. Start the notebook kernel inside the checkout (the root or any subdirectory). Check the input paths and signer IDs before running the notebooks in order:
+
+1. [Data preprocessing](notebooks/Data_Preprocessing.ipynb) builds the sequences and manifest from 50 expert examples and 25 team recordings per class.
+2. [Model training](notebooks/Model_Training.ipynb) separates signers, pretrains the encoder, adapts the classifier and fine-tunes the full model.
+3. [Model evaluation](notebooks/Model_Evaluation.ipynb) evaluates the saved checkpoint against the held-out data. A newly trained checkpoint must be converted and validated before replacing the app's ONNX weights.
+
+On a second training PC, copy `data/processed/` in full (including manifest.csv and sequences/) to start with the training notebook and reuse preprocessed sequences and `models/` to reuse saved checkpoints. Git excludes local datasets, Python checkpoints and server secrets. Set up the server environment separately on each machine that hosts it.
+
+## Repository layout
+
+~~~text
+apps/mobile/          Flutter application
+  android/            Native camera pipeline and Android actions
+  assets/             ONNX classifier, labels, MediaPipe models and branding
+  lib/                Flutter screens, sign input and assistant client
+  test/               Mobile tests and inference fixtures
+  tools/              Build helpers and diagnostic tools
+  web/                Browser camera and inference code
+assets/mediapipe/     Landmark models for offline preprocessing
+backend/              Python server, guided conversations and LLM integration
+data/                 Local datasets and processed sequences (Git-ignored)
+  expert_data/        Expert arrays and label map
+  selfmade_data/      Original team recordings
+  processed/          Sequences and manifest for the 13 signs
+docs/                 Hands-free interaction guide
+models/               Local PyTorch checkpoints (Git-ignored)
+modules/              Shared feature extraction, sampling and model code
+notebooks/            Preprocessing, training and evaluation
+reports/              Evaluation metrics, data splits and training history
+results/              Pipeline diagram and presentation figures
+scripts/data/         Expert data preparation and video preprocessing tools
+scripts/evaluation/   ONNX and PyTorch comparison on held-out sequences
+tests/                Python tests for data, models and app integration
+~~~
+
+[Interaction guide](docs/HANDS_FREE_ASSISTANT.md)
+
+## Contributors
+
+| Name | University | Profile |
+| --- | --- | --- |
+|  |  | [LinkedIn]() |
+|  |  | [LinkedIn]() |
+|  |  | [LinkedIn]() |
+|  |  | [LinkedIn]() |
+|  |  | [LinkedIn]() |
