@@ -2,10 +2,9 @@ import argparse
 import csv
 import hashlib
 import json
-import os
 import re
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import cv2
 import mediapipe as mp
@@ -13,13 +12,12 @@ import numpy as np
 
 from .features import build_temporal_features, extract_keypoints
 from .utils import MockResults
-from .vocabulary import EXPECTED_PER_CLASS, LABEL_MAP, NUM_CLASSES, WORDS, PROCESSED_NAME, DISPLAY_LABELS
-from .paths import DATA_DIR, PROJECT_ROOT
+from .vocabulary import EXPECTED_PER_CLASS, LABEL_MAP, NUM_CLASSES, WORDS, DISPLAY_LABELS
+from .paths import DATA_DIR, PROJECT_ROOT, SEQUENCE_DIR, TEAM_VIDEO_DIR
 
 
 VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
 FILENAME_FORMATS = ("signer-angle-word", "signer-word-angle")
-# EXPECTED_PER_CLASS = {"expert": 50, "team": 9}  # Previous 73-word experiment.
 DOMAINS = ("expert", "team", "external")
 
 
@@ -107,10 +105,10 @@ def parse_team_filename(video_path, filename_format="signer-angle-word"):
         raise ValueError(f"Expected signer_[angle_]word: {video_path}")
     if not signer or not angle:
         raise ValueError(f"Empty signer or angle: {video_path}")
-    if filename_format == "signer-word-angle" or (len(parts) == 3 and "WORD2576" in WORDS):
+    if filename_format == "signer-word-angle" or len(parts) == 3:
         word = {"위": "WORD2576", "위(장기)": "WORD2100", "팔(8)": "WORD2639",
                 "(8)": "WORD2639"}.get(word, word)
-    if word == "위" and "WORD2576" in WORDS:
+    if word == "위":
         raise ValueError(f"Ambiguous 위: use WORD2100/위(내장) or WORD2576/위(방향): {video_path}")
     matches = [word] if word in WORDS else [key for key, name in WORDS.items()
                                           if name == word or DISPLAY_LABELS.get(key) == word]
@@ -146,8 +144,8 @@ def discover_videos(raw_root, domains):
                 yield domain, domain_root, path
 
 
-def _output_path(processed_root, domain, class_key, signer_id, video_path):
-    digest = hashlib.sha1(str(video_path.resolve()).encode("utf-8")).hexdigest()[:12]
+def _output_path(processed_root, domain, class_key, signer_id, relative_source):
+    digest = hashlib.sha1(relative_source.encode("utf-8")).hexdigest()[:12]
     return processed_root / "sequences" / domain / class_key / signer_id / f"{digest}.npz"
 
 
@@ -155,7 +153,10 @@ def load_manifest(manifest_path):
     if not manifest_path.exists():
         return []
     with manifest_path.open("r", encoding="utf-8", newline="") as handle:
-        return list(csv.DictReader(handle))
+        rows = list(csv.DictReader(handle))
+    for row in rows:
+        row["path"] = row["path"].replace("\\", "/")
+    return rows
 
 
 def write_manifest(manifest_path, rows):
@@ -188,17 +189,24 @@ def run_preprocessing(project_dir, raw_root, processed_root, domains, overwrite=
     label_map_path = processed_root / "core_label_map.json"
     with label_map_path.open("r", encoding="utf-8") as handle:
         label_map = json.load(handle)
-    # if len(label_map) != 73:
-    #     raise ValueError(f"Expected 73 classes, found {len(label_map)}")
     if label_map != LABEL_MAP:
         raise ValueError(f"Expected the active {NUM_CLASSES}-word label map")
 
     manifest_path = processed_root / "manifest.csv"
-    retained = [row for row in load_manifest(manifest_path) if row["domain"] not in domains]
+    existing = load_manifest(manifest_path)
+    retained = [row for row in existing if row["domain"] not in domains]
+    for row in retained:
+        if row["domain"] == "expert" and "#" in row["source_video"]:
+            row["source_video"] = PureWindowsPath(row["source_video"]).name
+    cached = {}
+    for row in existing:
+        if row["domain"] in domains:
+            key = (row["domain"], row["class_key"], row["signer_id"])
+            cached.setdefault(key, []).append(row)
     rows, failures = [], []
     hands, pose = create_landmarkers(project_dir)
     try:
-        videos = list(discover_videos(raw_root, domains))
+        videos = list(discover_videos(raw_root, domains)) if raw_root is not None else []
         if flat_team_root is not None:
             if "team" not in domains:
                 raise ValueError("--flat-team-root requires --domain team")
@@ -216,21 +224,31 @@ def run_preprocessing(project_dir, raw_root, processed_root, domains, overwrite=
                     signer_id, angle, class_key = parse_team_filename(video_path, filename_format)
                 else:
                     signer_id = find_signer_id(video_path, domain, domain_root)
+                relative_source = video_path.relative_to(domain_root).as_posix()
                 output_path = _output_path(
-                    processed_root, domain, class_key, signer_id, video_path
+                    processed_root, domain, class_key, signer_id, relative_source
                 )
+                # Reuse legacy cache names derived from the original machine's absolute path.
+                matches = []
+                for row in cached.get((domain, class_key, signer_id), []):
+                    source = row["source_video"].replace("\\", "/")
+                    absolute = Path(source).is_absolute() or PureWindowsPath(source).is_absolute()
+                    if source == relative_source or (absolute and source.endswith("/" + relative_source)):
+                        matches.append(processed_root / row["path"])
+                if len(matches) == 1 and matches[0].is_file():
+                    output_path = matches[0]
                 if overwrite or not output_path.exists():
                     sequence = process_video(video_path, hands, pose)
                     output_path.parent.mkdir(parents=True, exist_ok=True)
                     np.savez_compressed(output_path, x=sequence)
                 rows.append(
                     {
-                        "path": os.path.relpath(output_path, processed_root),
+                        "path": output_path.relative_to(processed_root).as_posix(),
                         "label": label_map[class_key],
                         "class_key": class_key,
                         "domain": domain,
                         "signer_id": signer_id,
-                        "source_video": str(video_path.resolve()),
+                        "source_video": relative_source,
                         "camera_angle": angle,
                     }
                 )
@@ -253,18 +271,21 @@ def run_preprocessing(project_dir, raw_root, processed_root, domains, overwrite=
 def main():
     parser = argparse.ArgumentParser(description="Preprocess all videos with one MediaPipe pipeline")
     parser.add_argument("--project-dir", type=Path, default=PROJECT_ROOT)
-    parser.add_argument("--raw-root", type=Path, default=DATA_DIR / "raw_videos")
-    # parser.add_argument("--processed-root", type=Path, default=Path("data/processed"))
-    parser.add_argument("--processed-root", type=Path, default=DATA_DIR / PROCESSED_NAME)
+    parser.add_argument("--raw-root", type=Path, help="Root of a structured domain dataset")
+    parser.add_argument("--processed-root", type=Path, default=SEQUENCE_DIR)
     parser.add_argument("--domain", choices=DOMAINS, action="append")
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--flat-team-root", type=Path)
     parser.add_argument("--filename-format", choices=FILENAME_FORMATS, default="signer-angle-word")
     args = parser.parse_args()
-    domains = tuple(args.domain or DOMAINS)
+    domains = tuple(args.domain or (DOMAINS if args.raw_root else ("team",)))
+    if args.raw_root is None and "team" in domains and args.flat_team_root is None:
+        args.flat_team_root = TEAM_VIDEO_DIR
+    if args.raw_root is None and any(domain != "team" for domain in domains):
+        args.raw_root = DATA_DIR / "raw_videos"
     processed, failed = run_preprocessing(
         args.project_dir.resolve(),
-        args.raw_root.resolve(),
+        args.raw_root.resolve() if args.raw_root else None,
         args.processed_root.resolve(),
         domains,
         args.overwrite,
