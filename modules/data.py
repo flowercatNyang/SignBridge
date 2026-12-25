@@ -31,7 +31,7 @@ def read_manifest(manifest_path):
         rows = list(csv.DictReader(handle))
     samples = [
         Sample(
-            path=(manifest_path.parent / row["path"]).resolve(),
+            path=(manifest_path.parent / row["path"].replace("\\", "/")).resolve(),
             label=int(row["label"]),
             class_key=row["class_key"],
             domain=row["domain"],
@@ -44,7 +44,6 @@ def read_manifest(manifest_path):
     return samples
 
 
-# def validate_training_manifest(samples, num_classes=73):
 def validate_training_manifest(samples, num_classes=NUM_CLASSES):
     for sample in samples:
         if sample.class_key not in LABEL_MAP or LABEL_MAP[sample.class_key] != sample.label:
@@ -52,7 +51,6 @@ def validate_training_manifest(samples, num_classes=NUM_CLASSES):
     labels = {sample.label for sample in samples if sample.domain != "external"}
     if labels != set(range(num_classes)):
         raise ValueError(f"Expected labels 0..{num_classes - 1}, found {len(labels)} classes")
-    # for domain, minimum in (("expert", 50), ("team", 9)):
     for domain, minimum in EXPECTED_PER_CLASS.items():
         for label in range(num_classes):
             count = sum(sample.domain == domain and sample.label == label for sample in samples)
