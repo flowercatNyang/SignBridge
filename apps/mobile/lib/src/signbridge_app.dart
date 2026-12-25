@@ -26,7 +26,7 @@ class SignBridgeApp extends StatelessWidget {
           appBarTheme: const AppBarTheme(
               backgroundColor: canvas, foregroundColor: primary, elevation: 0),
           dividerColor: pale),
-      home: const DemoHome());
+      home: const SignBridgeHome());
 }
 
 class HistoryEntry {
@@ -39,13 +39,13 @@ class HistoryEntry {
   }
 }
 
-class DemoHome extends StatefulWidget {
-  const DemoHome({Key? key}) : super(key: key);
+class SignBridgeHome extends StatefulWidget {
+  const SignBridgeHome({Key? key}) : super(key: key);
   @override
-  State<DemoHome> createState() => _DemoHomeState();
+  State<SignBridgeHome> createState() => _SignBridgeHomeState();
 }
 
-class _DemoHomeState extends State<DemoHome> {
+class _SignBridgeHomeState extends State<SignBridgeHome> {
   int tab = 0;
   bool sos = true;
   bool notifications = true;
@@ -381,7 +381,7 @@ class _DemoHomeState extends State<DemoHome> {
           const ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('앱 버전'),
-              trailing: Text('1.0.0 Demo'))
+              trailing: Text('1.0.0'))
         ])),
         gap,
         description(
