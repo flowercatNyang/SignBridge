@@ -1,5 +1,5 @@
 {
-  "source_checkpoint": "models/assistant_demo_325_loso/final.pth",
+  "source_checkpoint": "models/final.pth",
   "source_sha256": "93b1637b0cf3620d53bd18fe1f9f69864d0c5fcf5155a3c273b4cf5b379e7743",
   "onnx_sha256": "723a41ad2e00511bf80fa0e59b1f9e9a355f1100bf67603c2504b8c3453038f5",
   "input_shape": [

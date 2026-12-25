@@ -10,6 +10,7 @@ import numpy as np
 import onnxruntime as ort
 import torch
 from modules.data import read_manifest
+from modules.paths import PROJECT_ROOT
 from modules.models import SignLanguageModel
 from modules.vocabulary import DISPLAY_LABELS
 
@@ -54,7 +55,7 @@ def main():
     truth = np.asarray([row.label for row in rows])
     accepted = confidence >= args.confidence_threshold
     result = {
-        'checkpoint': str(args.checkpoint.resolve()), 'onnx': str(args.onnx.resolve()),
+        'checkpoint': args.checkpoint.resolve().relative_to(PROJECT_ROOT).as_posix() if args.checkpoint.resolve().is_relative_to(PROJECT_ROOT) else args.checkpoint.name, 'onnx': args.onnx.resolve().relative_to(PROJECT_ROOT).as_posix() if args.onnx.resolve().is_relative_to(PROJECT_ROOT) else args.onnx.name,
         'torch_version': str(torch.__version__), 'onnxruntime_version': ort.__version__,
         'labels': labels, 'real_sequence_onnx_cases': len(rows),
         'max_real_logit_error': float(np.max(np.abs(converted - logits))), 'real_argmax_equal': True,
@@ -62,7 +63,7 @@ def main():
         'above_threshold_correct': int(((predictions == truth) & accepted).sum()),
         'above_threshold_accuracy': float((predictions[accepted] == truth[accepted]).mean()) if accepted.any() else None,
         'threshold_note': 'Offline clip scores only; does not test live consensus or hand-release gating.',
-        'predictions': [{'sequence': str(row.path), 'true_label': int(row.label),
+        'predictions': [{'sequence': row.path.relative_to(args.manifest.resolve().parent).as_posix(), 'true_label': int(row.label),
                          'predicted_label': int(prediction), 'confidence': float(score)}
                         for row, prediction, score in zip(rows, predictions, confidence)],
     }
