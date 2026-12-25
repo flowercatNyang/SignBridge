@@ -12,7 +12,7 @@ class ProjectLayoutTest(unittest.TestCase):
             "notebooks/Data_Preprocessing.ipynb",
             "scripts/data/preprocess_videos.py",
             "scripts/data/migrate_expert_npy.py",
-            "notebooks/GRU_Model_Training.ipynb",
+            "notebooks/Model_Training.ipynb",
             "notebooks/Model_Evaluation.ipynb",
         ):
             self.assertTrue((PROJECT_ROOT / relative).is_file(), relative)
