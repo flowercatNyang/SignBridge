@@ -71,7 +71,6 @@ class SignLanguageEncoder(nn.Module):
 
 
 class SignLanguageModel(nn.Module):
-    # def __init__(self, num_classes=73, input_dim=INPUT_DIM, hidden_dim=64, num_layers=2):
     def __init__(self, num_classes=NUM_CLASSES, input_dim=INPUT_DIM, hidden_dim=64, num_layers=2):
         super().__init__()
         self.config = {
