@@ -434,7 +434,7 @@ void main() {
     await sign(tester, '위(방향)');
     await sign(tester, '그렇다');
     await tester.pumpAndSettle();
-    await sign(tester, '아니다');
+    await sign(tester, '틀리다');
     expect(actions, isEmpty);
     expect(find.byKey(const Key('assistant-reply')), findsNothing);
     await sign(tester, '아래');

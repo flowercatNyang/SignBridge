@@ -4,10 +4,7 @@ import 'design.dart';
 // Simulated recognition labels only; adding a button does not train the camera model.
 const assistantTestWords = [
   '엄마', '나', '아프다', '회사', '위(방향)', '아래', '위(내장)', '가깝다',
-  '매일매일', '일어나다', '8', '그렇다', '틀리다', '아니다',
-  // Temporarily excluded recognition classes (screen controls still work).
-  // '걷다', '귀',
-  // '0', '1', '2', '3', '4', '5', '6', '7', '9',
+  '매일매일', '일어나다', '8', '그렇다', '틀리다',
 ];
 
 class GlossTestPanel extends StatelessWidget {
@@ -26,8 +23,7 @@ class GlossTestPanel extends StatelessWidget {
       const Text('LLM 수어 조합 테스트', style: TextStyle(fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       const Text('버튼은 실제 수어 인식과 같은 경로를 테스트합니다. '
-          '그렇다는 입력 전송 또는 실행 승인, 아니다/틀리다는 취소입니다. '
-          '아니다 버튼은 틀리다의 제어 별칭이며 새 인식 클래스를 학습한 것은 아닙니다.'),
+          '그렇다로 입력을 전송하거나 실행을 승인하고, 틀리다로 취소합니다.'),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 4, children: [
         for (final word in assistantTestWords)

@@ -179,7 +179,7 @@ class AssistantPageState extends State<AssistantPage>
     if (_busy || !_foreground) return;
     word = word.trim();
     if (word.isEmpty) return;
-    if (word == '틀리다' || word == '아니다' || word == '아니오') {
+    if (word == '틀리다') {
       if (_input.text.trim().isEmpty && _reply?.step != null) {
         _interpret(rejection: true);
         return;
@@ -187,7 +187,7 @@ class AssistantPageState extends State<AssistantPage>
       _reset();
       setState(() {
         _addConversation('요청을 취소했습니다. 수어로 다시 입력해 주세요.');
-        _status = '아니다/틀리다로 요청을 폐기했습니다. 다시 입력해 주세요.';
+        _status = '틀리다로 요청을 폐기했습니다. 다시 입력해 주세요.';
       });
       return;
     }
@@ -219,7 +219,7 @@ class AssistantPageState extends State<AssistantPage>
       _input.selection = TextSelection.collapsed(offset: _input.text.length);
       _inputType = 'gloss';
       if (_reply?.action != null) _reply = null;
-      _status = '단어를 모았습니다. 그렇다로 전송 · 아니다/틀리다로 취소';
+      _status = '단어를 모았습니다. 그렇다로 전송 · 틀리다로 취소';
     });
   }
 
@@ -260,7 +260,7 @@ class AssistantPageState extends State<AssistantPage>
       return;
     }
     if (_history.length > 12) {
-      setState(() => _status = '대화가 길어졌습니다. 아니다/틀리다로 새 요청을 시작해 주세요.');
+      setState(() => _status = '대화가 길어졌습니다. 틀리다로 새 요청을 시작해 주세요.');
       return;
     }
     final inputType = rejection ? 'rejection' : confirmation ? 'confirmation' : _inputType;
@@ -583,7 +583,7 @@ class AssistantPageState extends State<AssistantPage>
                       })),
         if (_camera && !widget.embedded) ...[
           const Text('배포된 모델에 포함된 단어만 인식합니다. 단어마다 손을 0.8초 이상 내려 주세요. '
-              '현재 임시 목록은 두 종류의 위와 확인 수어를 포함한 13개 클래스입니다. 새 단어는 학습·모델 배포 후 사용할 수 있습니다.'),
+              '위(방향)와 위(내장), 그렇다와 틀리다를 포함해 수어 단어 13개를 인식합니다.'),
           SizedBox(height: 300, child: HandCamera(onPrediction: _prediction)),
         ],
         const SizedBox(height: 12),
