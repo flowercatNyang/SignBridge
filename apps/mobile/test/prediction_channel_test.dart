@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:testsign/src/demo_app.dart';
+import 'package:testsign/src/signbridge_app.dart';
 import 'package:testsign/src/hand_camera/hand_camera.dart';
 import 'home_test_helpers.dart';
 

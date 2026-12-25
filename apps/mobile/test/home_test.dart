@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:testsign/src/demo_app.dart';
+import 'package:testsign/src/signbridge_app.dart';
 import 'package:testsign/src/hand_camera/hand_camera.dart';
 import 'package:testsign/src/translation.dart';
 import 'package:testsign/src/assistant_page.dart';
@@ -21,7 +21,7 @@ void main() {
     expect(find.byType(HandCamera), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byType(DemoHome), findsOneWidget);
+    expect(find.byType(SignBridgeHome), findsOneWidget);
     expect(find.byType(HandCamera, skipOffstage: false), findsNothing);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
@@ -53,6 +53,6 @@ void main() {
     expect(find.byType(HandCamera, skipOffstage: false), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byType(DemoHome), findsOneWidget);
+    expect(find.byType(SignBridgeHome), findsOneWidget);
   });
 }
