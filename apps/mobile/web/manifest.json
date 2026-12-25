@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#003D9B",
     "theme_color": "#003D9B",
-    "description": "SignBridge sign language assistant demo.",
+    "description": "SignBridge Korean Sign Language assistant.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
