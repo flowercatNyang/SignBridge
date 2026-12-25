@@ -506,7 +506,7 @@ class _TranslationPageState extends State<TranslationPage>
                       child: const Text('회사 위치 등록 / 변경')),
                   gap,
                   const Text(
-                      '그렇다로 전송하고, LLM 응답 확인 후 다시 그렇다로 승인합니다. 아니다/틀리다는 요청 취소입니다.'),
+                      '그렇다로 전송하고, LLM 응답 확인 후 다시 그렇다로 승인합니다. 틀리다는 요청 취소입니다.'),
                   const SizedBox(height: 12),
                   const Text('백그라운드 입력은 앱 프로세스가 유지되는 동안만 보관됩니다.',
                       style: TextStyle(color: muted)),

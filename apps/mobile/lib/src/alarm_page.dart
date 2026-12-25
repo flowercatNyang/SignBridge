@@ -161,7 +161,7 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
           _camera = !_camera; _gate.reset(requireRelease: _stage == 'confirm');
         }), child: Text(_camera ? '촬영 종료' : '수어 입력 시작')),
         if (_camera) ...[
-          const Text('임시 모델의 숫자 수어는 8만 지원할 예정입니다. '
+          const Text('숫자 수어는 8만 인식합니다. '
               '다른 숫자는 화면 키패드로 입력하세요. 수어마다 손을 0.8초 이상 내려 주세요.'),
           SizedBox(height: 300, child: HandCamera(onPrediction: _prediction)),
         ],
