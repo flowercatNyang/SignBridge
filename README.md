@@ -182,7 +182,7 @@ tests/                Python tests for data, models and app integration
 | Name | University | Profile |
 | --- | --- | --- |
 |  |  | [LinkedIn]() |
-|  |  | [LinkedIn]() |
-|  |  | [LinkedIn]() |
-|  |  | [LinkedIn]() |
-|  |  | [LinkedIn]() |
+| Jeongwoo Kim | Gyeonggi Science Technology University | [LinkedIn](https://www.linkedin.com/in/%EC%A0%95%EC%9A%B0-%EA%B9%80-9a6677355/) |
+| Taekwon No | Gyeonggi Science Technology University | [LinkedIn](https://www.linkedin.com/in/taekwon-no-70a176231/) |
+| Sejun Park | Gyeonggi Science Technology University | [LinkedIn](https://www.linkedin.com/in/sejun-park-32bb0a3a5/) |
+| Inwon Baek | Gyeonggi Science Technology University | [LinkedIn](https://www.linkedin.com/in/inwon-baek-696568458/) |

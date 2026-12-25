@@ -208,7 +208,7 @@ tests/                데이터, 모델과 앱 연동을 검증하는 Python 테
 | 이름 | 소속 대학 | 프로필 |
 | --- | --- | --- |
 |  |  | [LinkedIn]() |
-|  |  | [LinkedIn]() |
-|  |  | [LinkedIn]() |
-|  |  | [LinkedIn]() |
-|  |  | [LinkedIn]() |
+| 김정우 | 경기과학기술대학교 | [LinkedIn](https://www.linkedin.com/in/%EC%A0%95%EC%9A%B0-%EA%B9%80-9a6677355/) |
+| 노태권 | 경기과학기술대학교 | [LinkedIn](https://www.linkedin.com/in/taekwon-no-70a176231/) |
+| 박세준 | 경기과학기술대학교 | [LinkedIn](https://www.linkedin.com/in/sejun-park-32bb0a3a5/) |
+| 백인원 | 경기과학기술대학교 | [LinkedIn](https://www.linkedin.com/in/inwon-baek-696568458/) |
