@@ -20,7 +20,7 @@ Top-k accuracy measures how often the correct sign appears among the model's fir
 
 ## Pipeline
 
-![SignBridge pipeline from camera input through landmark extraction, sign recognition, request confirmation and Android actions](results/pipeline-en.png)
+![SignBridge pipeline from camera input through landmark extraction, sign recognition, request confirmation and Android actions](results/pipeline.png)
 
 1. **Recognize a sign.** The phone tracks both hands and the upper body. The classifier scores 13 signs from a 30-frame sequence. The app accepts a prediction at 85% confidence or higher and waits for both hands to be absent for 0.8 seconds before accepting the next sign.
 2. **Build a request.** For example, the user signs **엄마 → 나 → 아프다** (Mom → I → hurt), then **그렇다** (yes) to submit the words and conversation history.
