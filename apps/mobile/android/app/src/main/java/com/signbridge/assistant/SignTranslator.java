@@ -1,4 +1,4 @@
-package com.example.testsign;
+package com.signbridge.assistant;
 
 import android.content.res.AssetManager;
 import ai.onnxruntime.*;

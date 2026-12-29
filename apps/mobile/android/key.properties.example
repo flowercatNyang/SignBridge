@@ -1,0 +1,5 @@
+# Copy to android/key.properties. Use forward slashes and keep the key outside Git.
+storeFile=C:/Users/your-name/.signbridge/release.jks
+storePassword=
+keyAlias=signbridge
+keyPassword=

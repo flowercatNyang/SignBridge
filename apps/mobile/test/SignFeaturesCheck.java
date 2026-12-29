@@ -1,4 +1,4 @@
-import com.example.testsign.SignFeatures;
+import com.signbridge.assistant.SignFeatures;
 import java.io.*;
 
 /** Cross-language fixture check, launched by tools/check_sign_java.py. */

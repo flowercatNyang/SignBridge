@@ -1,4 +1,4 @@
-package com.example.testsign;
+package com.signbridge.assistant;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

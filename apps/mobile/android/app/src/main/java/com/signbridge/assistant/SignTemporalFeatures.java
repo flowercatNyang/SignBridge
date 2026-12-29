@@ -1,4 +1,4 @@
-package com.example.testsign;
+package com.signbridge.assistant;
 
 /** Matches build_temporal_features in the repository's modules/features.py for 30 frames. */
 final class SignTemporalFeatures {

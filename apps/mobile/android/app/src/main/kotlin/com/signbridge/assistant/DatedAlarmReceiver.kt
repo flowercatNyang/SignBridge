@@ -1,4 +1,4 @@
-package com.example.testsign
+package com.signbridge.assistant
 
 import android.app.AlarmManager
 import android.app.Notification

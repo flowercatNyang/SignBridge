@@ -1,4 +1,4 @@
-package com.example.testsign
+package com.signbridge.assistant
 
 import android.annotation.SuppressLint
 import android.app.Activity

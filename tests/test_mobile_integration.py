@@ -20,8 +20,8 @@ class MobileIntegrationTest(unittest.TestCase):
 
     def test_background_capture_cannot_bypass_review(self):
         native = APP / 'android/app/src/main'
-        service = (native / 'java/com/example/testsign/RecognitionService.java').read_text(encoding='utf-8')
-        activity = (native / 'kotlin/com/example/testsign/MainActivity.kt').read_text(encoding='utf-8')
+        service = (native / 'java/com/signbridge/assistant/RecognitionService.java').read_text(encoding='utf-8')
+        activity = (native / 'kotlin/com/signbridge/assistant/MainActivity.kt').read_text(encoding='utf-8')
         self.assertNotIn('adjustStreamVolume', service)
         self.assertNotIn('executePipCommand', service)
         self.assertNotIn('executeNativeCommand', activity)
@@ -32,8 +32,8 @@ class MobileIntegrationTest(unittest.TestCase):
         self.assertTrue((APP / 'assets/branding/signbridge_sb.png').is_file())
         self.assertTrue((APP / 'assets/branding/signbridge_logo.png').is_file())
         for name in ['CameraPipeline.java', 'RecognitionService.java', 'BackgroundCommandGate.java']:
-            self.assertTrue((APP / 'android/app/src/main/java/com/example/testsign' / name).is_file())
-        self.assertFalse((ROOT / 'android/app/src/main/kotlin/com/example/testsign/MainActivity.kt').exists())
+            self.assertTrue((APP / 'android/app/src/main/java/com/signbridge/assistant' / name).is_file())
+        self.assertFalse((ROOT / 'android/app/src/main/kotlin/com/signbridge/assistant/MainActivity.kt').exists())
 
 
 if __name__ == '__main__':

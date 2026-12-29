@@ -1,4 +1,4 @@
-package com.example.testsign;
+package com.signbridge.assistant;
 
 public final class SignSequenceCheck {
     private static void check(boolean value) {

@@ -1,4 +1,4 @@
-package com.example.testsign;
+package com.signbridge.assistant;
 
 /** Port of the repository's modules/features.py; landmarks use the unmirrored frame. */
 public final class SignFeatures {

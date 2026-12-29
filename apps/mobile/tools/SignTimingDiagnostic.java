@@ -1,4 +1,4 @@
-package com.example.testsign;
+package com.signbridge.assistant;
 
 import java.util.Arrays;
 import java.util.Locale;

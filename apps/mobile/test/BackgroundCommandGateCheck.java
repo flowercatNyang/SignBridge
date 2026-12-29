@@ -1,4 +1,4 @@
-package com.example.testsign;
+package com.signbridge.assistant;
 
 public final class BackgroundCommandGateCheck {
     private static void expect(Object expected, Object actual) {

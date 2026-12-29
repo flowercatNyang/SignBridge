@@ -1,4 +1,4 @@
-package com.example.testsign;
+package com.signbridge.assistant;
 
 import java.io.DataInputStream;
 import java.io.FileInputStream;
