@@ -50,7 +50,7 @@ Top-k 정확도는 모델이 높은 점수를 준 상위 k개 후보에 정답�
 
 ## 내 PC에서 서버를 열고 앱 사용하기
 
-각 사용자가 자신의 PC에서 비서 서버를 실행하고, 해당 PC의 주소를 앱에 설정한 뒤 APK를 빌드합니다. 아래 설명은 Windows PowerShell과 Wi-Fi에 연결된 Android 휴대폰을 기준으로 합니다. PC는 유선 LAN을 사용해도 됩니다. 두 기기가 같은 네트워크에서 서로 통신할 수 있어야 합니다.
+각 사용자가 자신의 PC에서 비서 서버를 실행하고, 앱에서 해당 PC의 주소와 연결 토큰을 설정합니다. 아래 설명은 Windows PowerShell과 Wi-Fi에 연결된 Android 휴대폰을 기준으로 합니다. PC는 유선 LAN을 사용해도 됩니다. 두 기기가 같은 네트워크에서 서로 통신할 수 있어야 합니다.
 
 ### 1. 개발 환경 준비
 
@@ -72,6 +72,8 @@ flutter doctor -v
 서버는 Python 표준 라이브러리로 실행됩니다. [requirements.txt](requirements.txt)의 패키지는 모델을 학습하거나 평가할 때 설치합니다.
 
 ### 2. PC에서 LLM 서버 실행
+
+아래는 수동 설정 방법입니다. Windows에서는 [start_server.bat](start_server.bat)을 실행해도 됩니다. 최초 실행 시 설정 파일이 없으면 연결 토큰을 자동으로 생성합니다. 기존 설정은 유지합니다. 서버만 배포하려면 저장소 루트에서 `python scripts/package_backend.py`를 실행해 `dist/SignBridge-Backend.zip`을 만듭니다.
 
 저장소 최상위 폴더에서 PowerShell을 열고 다음 명령을 실행합니다. 첫 줄은 설정 파일이 없을 때만 예제 파일을 복사합니다. 두 번째 줄에 출력되는 문자열은 휴대폰과 서버를 연결할 때 사용할 토큰입니다.
 
@@ -108,22 +110,15 @@ python -m backend.server
 
 `.env`를 수정한 뒤에는 서버를 다시 시작합니다.
 
-### 3. 빌드 전에 앱에 서버 주소 설정
+### 3. 앱에서 서버 연결하기
 
-[assistant_connection.dart](apps/mobile/lib/src/assistant_connection.dart)에서 다음 두 상수를 수정합니다. 휴대폰에서 확인한 주소에서 `/health`를 빼고, 토큰은 서버의 `ASSISTANT_ACCESS_TOKEN`과 동일하게 입력합니다.
+앱이 아직 없다면 4단계에서 먼저 빌드하고 설치합니다. 구버전 APK는 주소와 토큰을 바꿀 수 없으므로 새로 빌드한 버전이 필요합니다.
 
-~~~dart
-const assistantBaseUrl = 'http://192.168.0.10:8000';
-const assistantAccessToken = '<backend/.env에 설정한 연결 토큰>';
-~~~
+1. **설정 → 서버 연결 설정**을 엽니다. 비서 화면의 **LLM 서버 연결**을 눌러도 됩니다.
+2. 서버 주소(예: `http://192.168.0.10:8000`)와 PC의 `ASSISTANT_ACCESS_TOKEN` 값을 입력합니다. 주소 끝에 `/health`는 붙이지 않습니다.
+3. **연결 확인 및 저장**을 누르면 `/v1/connection`에서 토큰을 검증합니다. 이 과정에서는 NVIDIA를 호출하지 않습니다. Android에서는 토큰을 암호화해 저장하며, 웹에서는 현재 세션 동안만 유지합니다. 주소나 토큰이 바뀌면 앱에서 다시 저장합니다.
 
-HTTP로 연결하려면 [network_security_config.xml](apps/mobile/android/app/src/main/res/xml/network_security_config.xml)의 기존 `domain-config` 안에 있는 주소도 바꿉니다. 여기에는 PC의 IP 주소만 입력합니다.
-
-~~~xml
-<domain>192.168.0.10</domain>
-~~~
-
-Android 에뮬레이터에서는 두 파일의 호스트 주소를 `10.0.2.2`로 설정합니다. USB로 연결한 휴대폰에서는 USB 디버깅을 켜고 PC 연결을 승인한 뒤 `adb reverse tcp:8000 tcp:8000`을 실행합니다. 이때 두 파일의 호스트 주소는 `127.0.0.1`입니다. **앱에 설정한 주소나 토큰을 변경하면 APK를 다시 빌드하고 설치해야 합니다.**
+에뮬레이터는 `http://10.0.2.2:8000`을 사용합니다. USB 디버깅으로 연결했다면 PC에서 `adb reverse tcp:8000 tcp:8000`을 실행하고 `http://127.0.0.1:8000`을 입력합니다. HTTP는 통신을 암호화하지 않으므로 신뢰하는 사설망이나 USB에서만 사용하고 외부 서버에는 HTTPS를 사용하세요.
 
 ### 4. APK 빌드 및 설치
 
@@ -132,6 +127,7 @@ Android 에뮬레이터에서는 두 파일의 호스트 주소를 `10.0.2.2`로
 ~~~powershell
 cd apps/mobile
 $env:JAVA_HOME = 'C:\Java\jdk-11'
+$env:PUB_HOSTED_URL = 'https://pub.dev'
 flutter pub get
 flutter build apk --debug
 ~~~
@@ -143,7 +139,9 @@ adb devices
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ~~~
 
-프로젝트는 Gradle 6.7을 사용합니다. 처음 내려받은 저장소에 `gradlew.bat` 또는 `gradle-wrapper.jar`가 없다면 호환되는 Flutter 2.8 Android 프로젝트에서 해당 파일을 가져오고, 이 저장소의 `gradle-wrapper.properties`는 유지합니다. Flutter가 다른 Java 버전을 선택하면 앱 폴더에서 `./tools/build-android.ps1 -JdkHome $env:JAVA_HOME`으로 [Windows 빌드 스크립트](apps/mobile/tools/build-android.ps1)를 실행합니다.
+Gradle 6.7 Wrapper를 저장소에 포함했습니다. JDK를 지정하려면 앱 폴더에서 [빌드 스크립트](apps/mobile/tools/build-android.ps1)를 `./tools/build-android.ps1 -JdkHome $env:JAVA_HOME`으로 실행합니다.
+
+Android 앱 ID는 `com.signbridge.assistant`입니다. 이전 `com.example.testsign` 앱과 별도로 설치되며 로컬 설정은 이전되지 않습니다. 정식 배포 시 [서명 설정 예시](apps/mobile/android/key.properties.example)를 `android/key.properties`로 복사하고 팀에서 관리하는 키 저장소 정보를 입력한 뒤 `flutter build apk --release`를 실행합니다. 키와 설정 파일은 공유 저장소에 올리지 마세요.
 
 ### 5. 연결과 수어 입력 확인
 
@@ -153,7 +151,7 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 
 회사까지 길을 안내받으려면 목적지를 미리 등록합니다. 기능에 따라 연락처나 위치 권한을 허용해야 합니다.
 
-PC에서 화면을 미리 보려면 앱의 서버 주소를 `http://127.0.0.1:8000`으로 설정한 뒤 `apps/mobile`에서 `flutter run -d chrome --web-port 5300`을 실행합니다. 스마트폰 제어 기능은 Android 기기에서 확인합니다.
+PC에서 화면을 미리 보려면 `apps/mobile`에서 `flutter run -d chrome --web-port 5300`을 실행한 뒤 설정에서 `http://127.0.0.1:8000`과 연결 토큰을 입력합니다. 스마트폰 제어 기능은 Android 기기에서 확인합니다.
 
 ## 모델과 학습 데이터
 

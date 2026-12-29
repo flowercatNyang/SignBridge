@@ -44,13 +44,13 @@ Top-k accuracy measures how often the correct sign appears among the model's fir
 | 2 · Classifier adaptation | Freeze the encoder and train the classifier on balanced expert and team batches | 15 | 0.0005 |
 | 3 · Fine-tuning | Update the full model with an auxiliary signer classifier and gradient reversal for known signer IDs (loss weight 0.1) | 30 | 0.0001 |
 
-Stages 2 and 3 use 16 expert and 16 team samples per batch. The training notebook selects checkpoints by averaging expert and team validation accuracy, using lower mean validation loss to break ties.
+Stages 2 and 3 use 16 expert and 16 team samples per batch. In these two stages, the training notebook selects checkpoints by averaging expert and team validation accuracy, using lower mean validation loss to break ties.
 
 [Model implementation](modules/models.py) · [Training notebook](notebooks/Model_Training.ipynb) · [ONNX validation report](apps/mobile/assets/models/sign_language.json)
 
 ## Run SignBridge with your own server
 
-Each user runs the assistant backend on their own PC and builds the Android app with that PC's address. The steps below use Windows PowerShell and a physical phone on Wi-Fi. The PC may use Ethernet. Both devices must be able to reach each other on the same local network.
+Each user runs the assistant backend on their own PC and connects the app through its Settings screen. The steps below use Windows PowerShell and a physical phone on Wi-Fi. The PC may use Ethernet. Both devices must be able to reach each other on the same local network.
 
 ### 1. Match the development environment
 
@@ -65,6 +65,8 @@ flutter doctor -v
 Check which Flutter SDK and Java installation these commands report. The server uses Python's standard library. Only model training and evaluation need the packages in [requirements.txt](requirements.txt).
 
 ### 2. Start the LLM server on your PC
+
+For a Windows shortcut, use [start_server.bat](start_server.bat). It creates a random token on first run if the configuration file is missing and preserves existing settings. To package the server separately, run `python scripts/package_backend.py` at the repository root to produce `dist/SignBridge-Backend.zip`. Manual setup follows.
 
 In the repository root, create your local configuration and generate a private connection token:
 
@@ -93,22 +95,15 @@ python -m backend.server
 
 Keep the server running. On the PC, open **http://127.0.0.1:8000/health**. Then use the IPv4 address of your active Ethernet or Wi-Fi adapter to open the same endpoint on the phone, for example **http://192.168.0.10:8000/health**. Continue when the phone receives a response with status `ok`. If only the PC succeeds, check that both devices share the LAN and that Windows Firewall allows the server on the private network. Restart the server after changing its environment file.
 
-### 3. Point the app at your server before building
+### 3. Connect the app to your server
 
-Replace the two constants in [assistant_connection.dart](apps/mobile/lib/src/assistant_connection.dart). Substitute the address you tested on the phone and the exact connection token from your server. Omit the /health path.
+If you do not have the updated app, build and install it using step 4 first. Older APKs with hardcoded credentials must be replaced.
 
-~~~dart
-const assistantBaseUrl = 'http://192.168.0.10:8000';
-const assistantAccessToken = '<same ASSISTANT_ACCESS_TOKEN as backend/.env>';
-~~~
+1. Open **Settings → Server connection** (설정 → 서버 연결 설정), or tap **LLM 서버 연결** in the assistant.
+2. Enter the server origin, e.g. `http://192.168.0.10:8000`, without `/health`, and the value of `ASSISTANT_ACCESS_TOKEN` from your PC.
+3. Tap **연결 확인 및 저장**. The app verifies the token at `/v1/connection` without calling NVIDIA. Android stores the token encrypted. Web settings last for the current session. To change the address or token, repeat these steps without rebuilding.
 
-For an HTTP connection, replace the previous host in [network_security_config.xml](apps/mobile/android/app/src/main/res/xml/network_security_config.xml). Enter only your PC's IP inside the existing domain-config block:
-
-~~~xml
-<domain>192.168.0.10</domain>
-~~~
-
-For an Android emulator, use 10.0.2.2 as the host in both files. For a USB phone, enable USB debugging, authorize the PC, run `adb reverse tcp:8000 tcp:8000` and use 127.0.0.1 in both files. Rebuild the APK whenever you change the address or token.
+For an emulator, use `http://10.0.2.2:8000`. For USB debugging, run `adb reverse tcp:8000 tcp:8000` and use `http://127.0.0.1:8000`. HTTP is unencrypted. Use it only on a trusted LAN or USB connection. Use HTTPS for remote servers.
 
 ### 4. Build, install and verify
 
@@ -117,6 +112,7 @@ In a second PowerShell window, start at the repository root. Replace the JDK pat
 ~~~powershell
 cd apps/mobile
 $env:JAVA_HOME = 'C:\Java\jdk-11'
+$env:PUB_HOSTED_URL = 'https://pub.dev'
 flutter pub get
 flutter build apk --debug
 ~~~
@@ -128,13 +124,15 @@ adb devices
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ~~~
 
-The project uses Gradle 6.7. If a fresh checkout is missing gradlew.bat or gradle-wrapper.jar, restore the wrapper files from a compatible Flutter 2.8 Android project and retain this repository's gradle-wrapper.properties. If Flutter picks the wrong Java version, run [the Windows build helper](apps/mobile/tools/build-android.ps1) with `./tools/build-android.ps1 -JdkHome $env:JAVA_HOME` from the app directory.
+The Gradle 6.7 wrapper is included. To pin the JDK, run [the Windows helper](apps/mobile/tools/build-android.ps1) with `./tools/build-android.ps1 -JdkHome $env:JAVA_HOME` from the app folder.
 
-Open the assistant and submit the alarm example to test an interpretation. A successful health check confirms connectivity. An interpretation in NVIDIA mode also exercises the API key and model. If the app reports an authentication error, compare its connection token with the running server's value.
+The Android application ID is `com.signbridge.assistant`. It installs separately from `com.example.testsign` and does not migrate local preferences. For a release, copy [the signing template](apps/mobile/android/key.properties.example) to `android/key.properties`, enter the team keystore details, and run `flutter build apk --release`. Keep the keystore and credentials outside Git.
+
+Open the assistant and submit the alarm example to test an interpretation. A successful health check confirms connectivity. Use a request that reaches the language model to test the API key. Guided requests can be answered locally. If the app reports an authentication error, compare its connection token with the running server's value.
 
 Open the camera and grant camera permission. Enter signs, then sign **그렇다** to submit the collected words. Review the question or proposed action, release your hands and sign **그렇다** again to approve. **틀리다** declines a proposal. For example, **엄마** proposes calling your mother and can lead to composing a message. Set the company destination before requesting directions. Grant contact or location access when the selected action needs it. SMS opens a draft for review.
 
-For a desktop browser preview, configure the base URL as `http://127.0.0.1:8000` and run `flutter run -d chrome --web-port 5300` from `apps/mobile`. Use Android for device actions.
+For a desktop browser preview, run `flutter run -d chrome --web-port 5300` from `apps/mobile`, then enter `http://127.0.0.1:8000` and the token in Settings. Use Android for device actions.
 
 ## Dataset and training
 
