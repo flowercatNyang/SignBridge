@@ -34,27 +34,23 @@ void main() {
     }
   });
 
-  test('Stable predictions and hand release separate digits and approvals', () {
+  test('Single confident predictions and hand release separate digits and approvals', () {
     final gate = RecognitionGate();
     final start = DateTime(2026);
-    const digit = SignPrediction('0', .99);
-    expect(gate.accept(digit), isNull);
-    expect(gate.accept(digit), isNull);
-    expect(gate.accept(digit), '0');
+    const digit = SignPrediction('8', .85);
+    expect(gate.accept(const SignPrediction('8', .849)), isNull);
+    expect(gate.accept(digit), '8');
     for (var i = 0; i < 10; i++) expect(gate.accept(digit), isNull);
     const absent = SignPrediction('', 0, handsAbsent: true);
     gate.accept(absent, timestamp: start);
     gate.accept(absent, timestamp: start.add(const Duration(milliseconds: 800)));
-    gate.accept(digit); gate.accept(digit);
-    expect(gate.accept(digit), '0');
+    expect(gate.accept(digit), '8');
     gate.reset(requireRelease: true);
     for (var i = 0; i < 10; i++) {
       expect(gate.accept(const SignPrediction('그렇다', .99)), isNull);
     }
     gate.accept(absent, timestamp: start);
     gate.accept(absent, timestamp: start.add(const Duration(milliseconds: 800)));
-    gate.accept(const SignPrediction('그렇다', .99));
-    gate.accept(const SignPrediction('그렇다', .99));
     expect(gate.accept(const SignPrediction('그렇다', .99)), '그렇다');
   });
 }

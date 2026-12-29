@@ -182,7 +182,8 @@ void main() {
     await tap(find.byKey(const Key('alarm-next')));
     await tap(find.byKey(const Key('alarm-confirm')));
     expect(calls, 1);
-    expect(find.textContaining('정확한 알람 권한'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('alarm-status'))).data,
+        contains('정확한 알람 권한'));
     expect(find.byKey(const Key('alarm-confirm')), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }

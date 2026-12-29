@@ -20,7 +20,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  void mockViews(WidgetTester tester) {
+  Future<void> mockViews(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 2600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     var enabled = false, pipEnabled = true;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(background,
         (call) async {
@@ -54,7 +56,7 @@ void main() {
   testWidgets(
       'PiP preserves the camera and leaves background actions to native service',
       (tester) async {
-    mockViews(tester);
+    await mockViews(tester);
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(pip, (call) async => true);
@@ -99,7 +101,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('Developer mode disables PiP entry', (tester) async {
-    mockViews(tester);
+    await mockViews(tester);
     await tester.pumpWidget(const SignBridgeApp());
     await openShortcuts(tester);
     await tester.pumpAndSettle();
@@ -108,7 +110,7 @@ void main() {
     await tester.tap(developer);
     await tester.pumpAndSettle();
     expect(find.byType(HandCamera), findsNothing);
-    await tester.scrollUntilVisible(find.text('백그라운드 실행'), -200);
+    await tester.ensureVisible(find.text('백그라운드 실행'));
     final button = find.ancestor(
         of: find.text('백그라운드 실행'),
         matching: find.byWidgetPredicate((widget) => widget is ElevatedButton));
@@ -118,7 +120,7 @@ void main() {
   testWidgets(
       'PiP off starts the service and hides the app without entering PiP',
       (tester) async {
-    mockViews(tester);
+    await mockViews(tester);
     var enabled = false, pipEnabled = true;
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(background,
@@ -164,7 +166,7 @@ void main() {
   testWidgets(
       'Service start failure keeps background off and does not enter PiP',
       (tester) async {
-    mockViews(tester);
+    await mockViews(tester);
     var pipCalls = 0;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(background,
         (call) async {
@@ -196,7 +198,7 @@ void main() {
   testWidgets(
       'Returning from background cannot execute a shortcut without review',
       (tester) async {
-    mockViews(tester);
+    await mockViews(tester);
     final calls = <String>[];
     String? lastCommand;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -227,7 +229,7 @@ void main() {
   for (final failure in [false, true]) {
     testWidgets('PiP rejection restores shortcut screen (exception: $failure)',
         (tester) async {
-      mockViews(tester);
+      await mockViews(tester);
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(pip,
           (call) async {
         if (failure) {

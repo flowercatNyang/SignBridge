@@ -70,9 +70,10 @@ void main() {
     await tester.tap(find.text('저장'));
     await tester.pumpAndSettle();
     expect(calls, isEmpty);
-    await tester.enterText(find.byType(TextField).at(0), '우리 회사');
-    await tester.enterText(find.byType(TextField).at(1), '37.5665');
-    await tester.enterText(find.byType(TextField).at(2), '126.978');
+    final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+    await tester.enterText(fields.at(0), '우리 회사');
+    await tester.enterText(fields.at(1), '37.5665');
+    await tester.enterText(fields.at(2), '126.978');
     await tester.tap(find.text('저장'));
     await tester.pumpAndSettle();
     expect(calls.single.method, 'saveCompany');
