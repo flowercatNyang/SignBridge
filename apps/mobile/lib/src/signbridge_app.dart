@@ -3,6 +3,7 @@ import 'design.dart';
 import 'translation.dart';
 import 'guide.dart';
 import 'assistant_page.dart';
+import 'assistant_connection.dart';
 
 class SignBridgeApp extends StatelessWidget {
   const SignBridgeApp({Key? key}) : super(key: key);
@@ -335,6 +336,10 @@ class _SignBridgeHomeState extends State<SignBridgeHome> {
   Widget settingsPage() =>
       ListView(primary: false, padding: const EdgeInsets.all(20), children: [
         heading('설정'),
+        ListTile(
+            leading: const Icon(Icons.dns_outlined),
+            title: const Text('서버 연결 설정'),
+            onTap: () => editAssistantConnection(context)),
         gap,
         const Panel(
             child: ListTile(
@@ -385,7 +390,7 @@ class _SignBridgeHomeState extends State<SignBridgeHome> {
         ])),
         gap,
         description(
-            'SignBridge는 수화로 일상과 연결되는 AI 비서입니다. 현재 버전에서는 화면과 메뉴를 체험할 수 있습니다. 설정과 기록은 앱을 종료하면 초기화됩니다.')
+            'SignBridge는 수어로 스마트폰 기능을 이용하는 AI 비서입니다. Android에서는 서버 연결 설정을 기기에 저장합니다.')
       ]);
 
   Future<void> clearHistory() async {

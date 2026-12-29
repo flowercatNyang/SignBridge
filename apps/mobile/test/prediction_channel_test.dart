@@ -47,9 +47,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(actions, isEmpty);
     expect(tester.widget<TextField>(find.byKey(const Key('assistant-input'))).controller!.text, '엄마');
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    // Flutter stops drawing frames while paused. Check the last visible frame first.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pumpAndSettle();
     expect(find.byType(HandCamera), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.byType(HandCamera), findsNothing);

@@ -6,7 +6,7 @@ import 'dart:html' as html;
 Future<Map<String, dynamic>> postAssistantJson(
     Uri uri, String token, Map<String, dynamic> payload) => _send(uri, token, payload);
 
-Future<Map<String, dynamic>> getAssistantHealth(Uri uri) => _send(uri, '', null);
+Future<Map<String, dynamic>> getAssistantHealth(Uri uri, String token) => _send(uri, token, null);
 
 Future<Map<String, dynamic>> _send(Uri uri, String token, Map<String, dynamic>? payload) {
   final done = Completer<Map<String, dynamic>>();

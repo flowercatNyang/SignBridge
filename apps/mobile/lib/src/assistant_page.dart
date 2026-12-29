@@ -50,7 +50,6 @@ class AssistantPageState extends State<AssistantPage>
   String _inputType = 'text', _status = '';
   bool _busy = false, _camera = false, _foreground = true;
   bool _developerMode = false;
-  bool _resumeCamera = false;
 
   @override
   void initState() {
@@ -153,17 +152,12 @@ class AssistantPageState extends State<AssistantPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (!_foreground && _camera) {
-      _resumeCamera = true;
       setState(() {
         _camera = false;
         _status = '카메라를 껐습니다. 입력을 이어가려면 다시 시작해 주세요.';
       });
     } else if (_foreground) {
       _gate.reset(requireRelease: true);
-      if (_resumeCamera) {
-        _resumeCamera = false;
-        setState(() => _camera = true);
-      }
     }
   }
 
@@ -484,6 +478,15 @@ class AssistantPageState extends State<AssistantPage>
               return ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('LLM 서버 연결'),
+                  onTap: _busy ? null : () async {
+                    if (await editAssistantConnection(context) && mounted) {
+                      _reset();
+                      setState(() {
+                        _conversation.clear();
+                        _health = Future.value(true);
+                      });
+                    }
+                  },
                   subtitle: Text(checking ? '확인 중…' : snapshot.data == true ? '연결됨' : '연결 안 됨'),
                   trailing: IconButton(
                       tooltip: '연결 다시 확인',

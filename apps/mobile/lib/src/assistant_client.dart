@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'assistant_transport.dart';
+import 'assistant_connection.dart';
 
 typedef AssistantRequester = Future<AssistantReply> Function({
   required String baseUrl,
@@ -119,12 +120,7 @@ class AssistantReply {
 Future<AssistantReply> requestAssistant({required String baseUrl,
     required String accessToken, required String text, required String inputType,
     required List<Map<String, String>> history}) async {
-  final uri = Uri.tryParse(baseUrl.trim());
-  if (uri == null || !['http', 'https'].contains(uri.scheme) || uri.host.isEmpty ||
-      uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment ||
-      (uri.path.isNotEmpty && uri.path != '/')) {
-    throw const FormatException('서버 주소는 http(s)://주소:포트 형식이어야 합니다.');
-  }
+  final uri = assistantOrigin(baseUrl);
   try {
     final payload = {'text': text, 'input_type': inputType, 'history': history};
     Future<Map<String, dynamic>> send(Map<String, dynamic> body) =>

@@ -25,11 +25,12 @@ Future<Map<String, dynamic>> postAssistantJson(
   }
 }
 
-Future<Map<String, dynamic>> getAssistantHealth(Uri uri) async {
+Future<Map<String, dynamic>> getAssistantHealth(Uri uri, String token) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
   Future<Map<String, dynamic>> fetch() async {
     final request = await client.getUrl(uri);
     request.followRedirects = false;
+    if (token.isNotEmpty) request.headers.set('Authorization', 'Bearer $token');
     final response = await request.close();
     final bytes = <int>[];
     await for (final chunk in response) {

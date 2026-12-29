@@ -1,5 +1,4 @@
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain>127.0.0.1</domain>
-    </domain-config>
+    <!-- Dynamic LAN addresses are validated by assistantOrigin before requests. -->
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>
