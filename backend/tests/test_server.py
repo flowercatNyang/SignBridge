@@ -36,6 +36,14 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(body["mode"], "mock")
         self.assertNotIn("local-test-token", json.dumps(body))
 
+    def test_connection_checks_token_without_calling_the_model(self):
+        self.assertEqual(self.call("GET", "/v1/connection")[0], 401)
+        self.assertEqual(self.call("GET", "/v1/connection",
+            headers={"Authorization": "Bearer wrong"})[0], 401)
+        status, _, body = self.call("GET", "/v1/connection",
+            headers={"Authorization": "Bearer local-test-token"})
+        self.assertEqual((status, body), (200, {"status": "ok"}))
+
     def test_authentication_and_request_validation(self):
         body = json.dumps({"text": "오전 7시에 기상 알람 설정해줘"}).encode()
         headers = {"Content-Type": "application/json"}

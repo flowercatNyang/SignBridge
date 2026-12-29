@@ -49,10 +49,23 @@ def make_server(host, port, settings):
             if self.allowed_origin():
                 self.reply(200, {})
 
+        def authorized(self):
+            if settings.access_token and not hmac.compare_digest(
+                    self.headers.get("Authorization", "").encode("utf-8"),
+                    ("Bearer " + settings.access_token).encode("utf-8")):
+                self.reply(401, {"error": "서버 연결 토큰을 확인해 주세요."})
+                return False
+            return True
+
         def do_GET(self):
             if not self.allowed_origin():
                 return
-            if urlsplit(self.path).path != "/health":
+            path = urlsplit(self.path).path
+            if path == "/v1/connection":
+                if self.authorized():
+                    self.reply(200, {"status": "ok"})
+                return
+            if path != "/health":
                 self.reply(404, {"error": "경로를 찾지 못했습니다."})
                 return
             self.reply(200, {"status": "ok", "mode": settings.mode,
@@ -64,10 +77,7 @@ def make_server(host, port, settings):
             if urlsplit(self.path).path != "/v1/interpret":
                 self.reply(404, {"error": "경로를 찾지 못했습니다."})
                 return
-            if settings.access_token and not hmac.compare_digest(
-                    self.headers.get("Authorization", "").encode("utf-8"),
-                    ("Bearer " + settings.access_token).encode("utf-8")):
-                self.reply(401, {"error": "서버 연결 토큰을 확인해 주세요."})
+            if not self.authorized():
                 return
             if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
                 self.reply(415, {"error": "JSON 요청이 필요합니다."})
